@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meme Maze: The Psychological IQ Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;700&display=swap');
+        
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: #000000;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .meme-border {
+            border: 4px solid #fff;
+            box-shadow: 8px 8px 0px #ef4444;
+        }
+
+        .perspective-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .perspective-card:hover {
+            background-color: #ef4444;
+            color: white;
+            transform: scale(1.02) rotate(-1deg);
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+
+        .iq-glow {
+            text-shadow: 0 0 20px #ef4444;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+        }
+
+        .wrong-shake {
+            animation: shake 0.5s;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="max-w-3xl w-full bg-zinc-900 meme-border rounded-sm overflow-hidden">
+        
+        <!-- Header -->
+        <div class="bg-zinc-800 p-4 flex justify-between items-center border-b-4 border-white">
+            <div>
+                <h1 class="text-3xl font-black italic tracking-tighter text-white underline decoration-red-500">MEME MAZE</h1>
+                <p class="text-[10px] text-red-500 font-bold uppercase tracking-widest">Brain Rot Diagnostic Tool v2.1</p>
+            </div>
+            <div class="text-right">
+                <div class="text-xs font-bold uppercase">Points: <span id="score" class="text-red-500 font-black">0</span></div>
+                <div class="text-xs font-bold uppercase">Level: <span id="level" class="text-white">1</span>/100</div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-4 bg-zinc-700">
+            <div id="progress" class="h-full bg-red-500 progress-bar" style="width: 0%"></div>
+        </div>
+
+        <!-- Start Screen -->
+        <div id="screen-start" class="p-8 text-center">
+            <div class="text-7xl mb-6">🧠</div>
+            <h2 class="text-5xl font-black mb-4 uppercase italic leading-none">ACCURATE PSYCH EVALUATION</h2>
+            <p class="text-zinc-400 mb-8 text-lg font-medium">Test your IQ by matching internet trends to their real psychological causes. 100 levels. No guesses allowed.</p>
+            <button onclick="startGame()" class="bg-red-600 hover:bg-white hover:text-red-600 text-white border-b-4 border-red-900 font-black py-4 px-12 text-xl transition-all uppercase italic">
+                Start Test
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="screen-game" class="hidden p-6">
+            <div class="mb-6 bg-white text-black p-5 meme-border">
+                <div class="text-xs font-black text-red-600 mb-1 uppercase tracking-tighter">Diagnostic Scenario</div>
+                <div id="case-description" class="text-2xl font-black leading-tight uppercase italic">
+                    <!-- Scenario text -->
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="options-container">
+                <!-- Option buttons -->
+            </div>
+        </div>
+
+        <!-- Feedback Screen -->
+        <div id="screen-feedback" class="hidden p-8 text-center">
+            <div id="feedback-emoji" class="text-8xl mb-4"></div>
+            <h2 id="feedback-title" class="text-4xl font-black mb-2 uppercase italic"></h2>
+            <p id="feedback-text" class="text-zinc-400 mb-8 font-bold text-lg"></p>
+            <button onclick="nextLevel()" id="next-btn" class="bg-white text-black font-black py-4 px-12 border-b-4 border-zinc-400 hover:bg-red-500 hover:text-white transition-all uppercase">
+                Continue ->
+            </button>
+        </div>
+
+        <!-- End Screen -->
+        <div id="screen-end" class="hidden p-10 text-center">
+            <h2 class="text-6xl font-black mb-2 uppercase italic leading-none text-red-500">IQ REPORT</h2>
+            <div class="bg-zinc-800 border-4 border-white p-8 mb-8 inline-block relative">
+                <div id="iq-value" class="text-9xl font-black text-white iq-glow">0</div>
+                <div id="rank-name" class="text-2xl font-black text-red-500 mt-2 uppercase italic">RANK: CALCULATING...</div>
+            </div>
+            <div class="flex justify-center gap-8 mb-8">
+                <div class="text-center"><div class="text-xs text-zinc-500 uppercase">Accuracy</div><div id="final-accuracy" class="text-2xl font-black">0%</div></div>
+                <div class="text-center"><div class="text-xs text-zinc-500 uppercase">Points</div><div id="final-total" class="text-2xl font-black">0</div></div>
+            </div>
+            <button onclick="resetGame()" class="bg-red-600 text-white font-black py-4 px-12 border-b-4 border-red-900 hover:bg-white hover:text-red-600 transition-all uppercase">Try Again</button>
+        </div>
+    </div>
+
+    <script>
+        const perspectives = ["Biological", "Behavioral", "Cognitive", "Humanistic", "Evolutionary", "Socio-cultural"];
+
+        const questionData = [
+            { 
+                type: "Biological", 
+                texts: [
+                    "A streamer experiences a massive 'dopamine' rush when they see a 1,000-subscriber milestone.",
+                    "An artist struggles with focus because their brain isn't producing enough 'norepinephrine' today.",
+                    "You feel a chill down your spine from 'ASMR' because your sensory neurons are over-responding to sound.",
+                    "A gamer stays awake for 24 hours because the blue light from the monitor is suppressing their 'melatonin' production."
+                ],
+                explanation: "Correct! The Biological approach focuses on brain chemistry, hormones, and physical systems."
+            },
+            { 
+                type: "Behavioral", 
+                texts: [
+                    "You keep refreshing your feed because the 'variable-ratio reward schedule' of likes keeps you hooked.",
+                    "A YouTuber continues a series they hate because the high 'view counts' act as positive reinforcement.",
+                    "Someone deletes their post immediately because they received 'cringe' comments (positive punishment).",
+                    "A player learns to dodge an attack because they were hit every time they stood still in the previous round."
+                ],
+                explanation: "Correct! Behavioral psychology is about learning through rewards, punishments, and environmental cues."
+            },
+            { 
+                type: "Cognitive", 
+                texts: [
+                    "You only notice memes that support your opinion because of 'confirmation bias' in your thinking.",
+                    "A player gets frustrated because their 'mental model' (schema) of the game rules was wrong.",
+                    "Someone struggles to learn a new game because their 'short-term memory' is overloaded with too much info.",
+                    "A fan interprets a creator's silence as a secret hint because of their specific internal 'pattern recognition'."
+                ],
+                explanation: "Correct! Cognitive psychology studies mental processes like thinking, memory, and perception."
+            },
+            { 
+                type: "Humanistic", 
+                texts: [
+                    "A creator starts a niche channel to express their 'authentic self' regardless of what the algorithm wants.",
+                    "A player seeks out 'Co-op' games to satisfy their human need for 'belonging and positive regard'.",
+                    "A gamer chooses to practice a hard skill for the pure 'satisfaction of growth' and self-improvement.",
+                    "An influencer takes a break to focus on their 'hierarchy of needs', starting with rest and mental peace."
+                ],
+                explanation: "Correct! Humanistic psychology focuses on individual choice, growth, and self-actualization."
+            },
+            { 
+                type: "Socio-cultural", 
+                texts: [
+                    "A meme is only funny to people who grew up in the same 'online subculture' as you.",
+                    "You start using new slang because you want to 'conform' to the group norms of your Discord server.",
+                    "A viral challenge spreads faster in certain regions because it aligns with their 'cultural values'.",
+                    "You feel pressure to buy a specific skin because 'everyone else' in your friend group is wearing it."
+                ],
+                explanation: "Correct! Socio-cultural psychology looks at how groups, culture, and society influence us."
+            },
+            { 
+                type: "Evolutionary", 
+                texts: [
+                    "People share 'scary' news memes more often because our brains are wired to 'prioritize threat detection' for survival.",
+                    "We like memes about 'grouping together' because our ancestors survived better in tribes than alone.",
+                    "A person feels intense 'jealousy' over a digital leaderboard because of ancient competition for status.",
+                    "We find certain characters 'cute' because they have features (large eyes) that trigger our 'ancestral caregiving instinct'."
+                ],
+                explanation: "Correct! Evolutionary psychology explains habits through traits passed down for survival."
+            }
+        ];
+
+        let cases = [];
+
+        // Generate 100 questions precisely mapped to correct perspectives
+        for (let i = 0; i < 100; i++) {
+            const template = questionData[Math.floor(Math.random() * questionData.length)];
+            const scenarioText = template.texts[Math.floor(Math.random() * template.texts.length)];
+            
+            cases.push({
+                text: scenarioText,
+                answer: template.type,
+                explanation: template.explanation
+            });
+        }
+
+        let currentLevel = 0;
+        let score = 0;
+        let correctCount = 0;
+        let startTime;
+
+        function showScreen(id) {
+            ['screen-start', 'screen-game', 'screen-feedback', 'screen-end'].forEach(s => {
+                document.getElementById(s).classList.add('hidden');
+            });
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function startGame() {
+            currentLevel = 0;
+            score = 0;
+            correctCount = 0;
+            startTime = Date.now();
+            updateStats();
+            loadCase();
+            showScreen('screen-game');
+        }
+
+        function updateStats() {
+            document.getElementById('score').innerText = score;
+            document.getElementById('level').innerText = currentLevel + 1;
+            document.getElementById('progress').style.width = ((currentLevel) / cases.length) * 100 + '%';
+        }
+
+        function loadCase() {
+            const currentCase = cases[currentLevel];
+            document.getElementById('case-description').innerText = currentCase.text;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // Guarantee correct answer is in options
+            let options = [currentCase.answer];
+            // Add 3 more random distractors
+            while(options.length < 4) {
+                let p = perspectives[Math.floor(Math.random() * perspectives.length)];
+                if(!options.includes(p)) options.push(p);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "perspective-card bg-zinc-800 border-2 border-white p-5 font-black text-base uppercase italic hover:bg-red-600 transition-all";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                container.appendChild(btn);
+            });
+            updateStats();
+        }
+
+        function checkAnswer(choice) {
+            const currentCase = cases[currentLevel];
+            const isCorrect = choice === currentCase.answer;
+            
+            const feedbackEmoji = document.getElementById('feedback-emoji');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackText = document.getElementById('feedback-text');
+
+            if (isCorrect) {
+                score += 100;
+                correctCount++;
+                feedbackEmoji.innerText = "✅";
+                feedbackTitle.innerText = "ACCURATE";
+                feedbackTitle.className = "text-4xl font-black mb-2 uppercase italic text-emerald-400";
+            } else {
+                feedbackEmoji.innerText = "❌";
+                feedbackTitle.innerText = "INCORRECT";
+                feedbackTitle.className = "text-4xl font-black mb-2 uppercase italic text-red-500";
+                document.getElementById('game-container').classList.add('wrong-shake');
+                setTimeout(() => document.getElementById('game-container').classList.remove('wrong-shake'), 500);
+            }
+
+            feedbackText.innerText = currentCase.explanation;
+            document.getElementById('next-btn').innerText = (currentLevel === cases.length - 1) ? "View Results" : "Next Level ->";
+            
+            showScreen('screen-feedback');
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            if (currentLevel < cases.length) {
+                loadCase();
+                showScreen('screen-game');
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            const timeTakenSec = (Date.now() - startTime) / 1000;
+            const accuracy = (correctCount / cases.length);
+            
+            // Real IQ mapping: 100% accuracy = ~145 IQ (Speed bonus included)
+            let iq = Math.round(70 + (accuracy * 70) + Math.max(0, 10 - (timeTakenSec / 300)));
+            
+            document.getElementById('iq-value').innerText = iq;
+            
+            let rank = "Novice";
+            if (iq >= 140) rank = "Transcendent Mind";
+            else if (iq >= 120) rank = "Clinical Expert";
+            else if (iq >= 100) rank = "Solid Analyst";
+            else if (iq >= 85) rank = "Developing Brain";
+            else rank = "Entry Level";
+            
+            document.getElementById('rank-name').innerText = "RANK: " + rank;
+            document.getElementById('final-accuracy').innerText = Math.round(accuracy * 100) + "%";
+            document.getElementById('final-total').innerText = score;
+            
+            showScreen('screen-end');
+        }
+
+        function resetGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
